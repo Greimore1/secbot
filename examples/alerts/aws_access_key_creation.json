@@ -1,0 +1,31 @@
+{
+  "eventVersion": "1.08",
+  "eventTime": "2024-01-15T03:47:22Z",
+  "eventSource": "iam.amazonaws.com",
+  "eventName": "CreateAccessKey",
+  "awsRegion": "us-east-1",
+  "sourceIPAddress": "185.220.101.47",
+  "userAgent": "aws-cli/2.13.0 Python/3.11.0 Linux/5.15.0",
+  "requestParameters": {
+    "userName": "deploy-automation"
+  },
+  "responseElements": {
+    "accessKey": {
+      "userName": "deploy-automation",
+      "accessKeyId": "AKIAIOSFODNN7EXAMPLE",
+      "status": "Active",
+      "createDate": "2024-01-15T03:47:22Z"
+    }
+  },
+  "userIdentity": {
+    "type": "IAMUser",
+    "principalId": "AIDAIOSFODNN7EXAMPLE",
+    "arn": "arn:aws:iam::123456789012:user/svc-ci-runner",
+    "accountId": "123456789012",
+    "userName": "svc-ci-runner"
+  },
+  "requestID": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "eventID": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "readOnly": false,
+  "eventType": "AwsApiCall"
+}

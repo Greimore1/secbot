@@ -1,0 +1,33 @@
+Command: @SecBot triage vuln <contents of xss_report.txt>
+
+--- SecBot Response ---
+
+*🔍 Summary*
+A reflected Cross-Site Scripting vulnerability in the `q` parameter of the `/search` endpoint allows an attacker to inject arbitrary JavaScript that executes in a victim's browser by tricking them into clicking a crafted URL. Session cookie theft is directly possible due to the absence of `HttpOnly`.
+
+*🏷 Weakness Type*
+CWE-79: Improper Neutralization of Input During Web Page Generation (Reflected XSS)
+
+*🚨 Severity*
+Medium — Exploitable in production with a confirmed working payload, but requires user interaction (victim must click a link). The missing `HttpOnly` flag on the session cookie elevates the practical impact beyond typical reflected XSS.
+
+*💥 Exploitability*
+Moderate — No authentication required on the attacker's side. Exploitation requires social engineering the victim into clicking a crafted URL. No self-propagation or same-origin escalation path is described.
+
+*📋 Evidence to Collect*
+• Confirm whether the session cookie is scoped to a subdomain or the root domain — if root-scoped, subdomains could also be used as an attack vector
+• Check whether any WAF or input validation exists upstream of the `q` parameter
+• Confirm whether the `q` parameter is reflected in any other endpoints or API responses
+• Determine whether the application sends the session cookie over HTTP as well as HTTPS (no Secure flag status in report)
+
+*👤 Recommended Owner*
+Frontend Engineering for the output encoding fix; Platform Security to review CSP policy and cookie flags across the application.
+
+*📌 Next Steps*
+1. Apply context-aware output encoding to the `q` parameter before reflecting it into HTML (use the framework's built-in escaping, not a manual blocklist)
+2. Set `HttpOnly` and `Secure` flags on the session cookie to limit the impact of any future XSS
+3. Implement a Content-Security-Policy header on the `/search` endpoint at minimum — `default-src 'self'` is a reasonable starting point
+4. Validate the fix with both the reporter's payload and a broader XSS test suite before closing
+5. Audit other search/filter/display parameters on the application for the same pattern
+
+⚠️ *Missing:* Whether the `q` parameter is also reflected in API JSON responses consumed by other frontends — if so, the XSS surface may extend beyond the browser rendering context described here.

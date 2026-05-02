@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.git/
+__pycache__/
+*.pyc
+.terraform/
+terraform/
+.github/
+examples/
+README.md
+docker-compose.yml

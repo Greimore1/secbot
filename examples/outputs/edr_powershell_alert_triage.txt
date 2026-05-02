@@ -1,0 +1,31 @@
+Command: @SecBot triage alert <contents of edr_powershell_alert.json>
+
+--- SecBot Response ---
+
+*🚨 Alert Summary*
+CrowdStrike Falcon detected PowerShell executing a Base64-encoded command that initialises a `WebClient` object on WORKSTATION-47, spawned directly from `winword.exe` — a classic Office macro execution pattern. A network connection was attempted to an external IP geollocated to Russia.
+
+*🔎 Suspicious Indicators*
+• *Parent process: `winword.exe`* — PowerShell spawned by Word is the primary indicator of a malicious Office macro or document-based dropper
+• *Encoded command flag (`-EncodedCommand`)* — used to obfuscate the payload; decoded to `$client = New-Object System.Net.WebClient;` — likely the first stage of a downloader
+• *`-NoProfile -NonInteractive` flags* — suppress user prompts and profile loading; consistent with automated/malicious execution, not user-initiated
+• *Outbound connection to 203.0.113.42:443 (geo: RU)* — attempted external callback, consistent with C2 beaconing or payload download
+
+*🗺 MITRE ATT&CK Mapping*
+• *Tactic:* Execution
+• *Technique:* T1059.001 — Command and Scripting Interpreter: PowerShell
+• *Sub-technique (initial access):* T1566.001 — Phishing: Spearphishing Attachment (inferred from `winword.exe` parent — not confirmed)
+
+*🔬 Triage Steps*
+1. Isolate WORKSTATION-47 from the network immediately — a WebClient object being initialised suggests a download is imminent or has already occurred
+2. Identify the document that triggered `winword.exe` — check recent files, email attachments, and browser downloads on the host for the source file
+3. Decode the full encoded command (more may follow the truncated `$client =` line) — check EDR telemetry for subsequent PowerShell activity on PID 4892
+4. Confirm whether the connection to 203.0.113.42 succeeded or was blocked — check firewall/proxy logs for the timestamp window 14:23:09–14:23:11 UTC
+
+*🛡 Containment Recommendation*
+Isolate WORKSTATION-47 at the network level now (EDR network containment or VLAN quarantine). Do not power off — preserve memory for forensic acquisition. Notify jsmith's manager and suspend their account pending investigation. Check whether 203.0.113.42 has appeared in any other hosts' outbound logs.
+
+*⚡ Confidence*
+High — Office → PowerShell parent-child relationship with an encoded WebClient call and an external callback attempt is a well-established execution chain. The MITRE mapping is directly supported by the alert data.
+
+⚠️ *Missing:* The full decoded PowerShell command beyond the first line — the alert shows only `$client = New-Object System.Net.WebClient;`, which suggests truncation. The next lines (likely a download URL and `DownloadFile`/`DownloadString` call) are critical for assessing what payload was fetched.

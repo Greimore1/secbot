@@ -1,0 +1,33 @@
+Command: @SecBot triage vuln <contents of idor_report.txt>
+
+--- SecBot Response ---
+
+*🔍 Summary*
+An Insecure Direct Object Reference on `/api/v2/users/{id}/documents` allows any authenticated user to retrieve documents belonging to any other account by substituting a different numeric user ID in the path — no authorisation check is enforced server-side.
+
+*🏷 Weakness Type*
+CWE-639: Authorization Bypass Through User-Controlled Key
+
+*🚨 Severity*
+High — Direct, unauthenticated-within-session access to other users' documents is confirmed in production. Sensitive financial records and HR files are explicitly exposed in the proof of concept.
+
+*💥 Exploitability*
+Easy — Requires only a valid authenticated session (no elevated privileges). The attack is a single HTTP request with a modified path parameter and is trivially scriptable to enumerate all user IDs.
+
+*📋 Evidence to Collect*
+• Server-side access logs for `/api/v2/users/*/documents` — look for requests where the authenticated user ID differs from the path ID, which would indicate prior exploitation
+• Full list of document types accessible via this endpoint and their sensitivity classification
+• Confirm whether POST, PUT, and DELETE methods on foreign user IDs are also unprotected (reporter did not test write/delete)
+• Confirm whether the user ID namespace is sequential and guessable (the PoC IDs 1001/1002 suggest it may be)
+
+*👤 Recommended Owner*
+Backend Engineering — the authorisation check must be added at the API layer. Platform Security should audit other `/api/v2/users/{id}/*` endpoints for the same pattern before the fix is deployed.
+
+*📌 Next Steps*
+1. Reproduce immediately using a separate test account pair to confirm the issue is live
+2. Audit all API routes that accept a user-controlled ID parameter for missing ownership checks
+3. Implement server-side authorisation: compare the authenticated session's user ID against the requested resource owner before returning data
+4. Review access logs for evidence of prior cross-account access — if found, assess breach notification obligations
+5. Deploy fix, add a regression test covering the cross-account case, and close the report with evidence of remediation
+
+⚠️ *Missing:* Whether write/delete operations (`POST /api/v2/users/{id}/documents`, `DELETE /api/v2/users/{id}/documents/{doc_id}`) are also unprotected — this significantly affects the overall impact rating and urgency.

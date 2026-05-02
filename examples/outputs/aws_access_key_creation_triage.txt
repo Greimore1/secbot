@@ -1,0 +1,31 @@
+Command: @SecBot triage alert <contents of aws_access_key_creation.json>
+
+--- SecBot Response ---
+
+*🚨 Alert Summary*
+`svc-ci-runner`, a CI service account, called `CreateAccessKey` on a separate IAM user (`deploy-automation`) at 03:47 UTC from an IP address (185.220.101.47) associated with Tor exit nodes — outside of any expected CI infrastructure range.
+
+*🔎 Suspicious Indicators*
+• *Source IP 185.220.101.47* — known Tor exit node; CI runners do not route through Tor
+• *Actor/target mismatch* — `svc-ci-runner` created a key for `deploy-automation`, a different service account; cross-account key creation by a CI identity is abnormal
+• *Time of day* — 03:47 UTC is outside typical business hours for most EU/US teams
+• *Active key immediately* — newly created key status is `Active` with no provisioning workflow visible in the event
+
+*🗺 MITRE ATT&CK Mapping*
+• *Tactic:* Persistence
+• *Technique:* T1098 — Account Manipulation
+• *Sub-technique:* T1098.001 — Additional Cloud Credentials
+
+*🔬 Triage Steps*
+1. Check whether 185.220.101.47 appears in any prior CloudTrail events for this account — determine if this is the first anomalous API call or part of a pattern
+2. Review recent activity for `svc-ci-runner`: confirm whether its credentials were recently rotated, committed to a repository, or exposed in CI logs
+3. Inspect `deploy-automation`'s permissions — if it has broad IAM or deployment rights, treat the new key as a high-value persistence mechanism
+4. Check whether the newly created access key (`AKIAIOSFODNN7EXAMPLE`) has been used since creation by querying CloudTrail for events with that key ID
+
+*🛡 Containment Recommendation*
+Deactivate and delete the newly created access key for `deploy-automation` immediately. Rotate `svc-ci-runner`'s credentials. Block 185.220.101.47 at the VPC/SCPs level. Do not wait for root cause confirmation before deactivating the key — a short-lived disruption to automation is preferable to an active persistence mechanism.
+
+*⚡ Confidence*
+High — The combination of a Tor exit node source, cross-account key creation by a service identity, and an off-hours timestamp gives strong signal. The MITRE mapping is well-supported by the event structure.
+
+⚠️ *Missing:* CloudTrail events immediately preceding this call — if `svc-ci-runner`'s credentials were used for other API calls from the same IP, this may indicate a broader compromise rather than an isolated key theft.

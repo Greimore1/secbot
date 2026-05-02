@@ -1,0 +1,30 @@
+Title: Reflected XSS in search query parameter — /search endpoint
+
+Reporter: security_researcher_42
+Severity (claimed): Medium
+Program: Internal Bug Bounty
+
+Description:
+The q parameter on the /search page reflects user input into the HTML response
+without encoding. A crafted URL causes arbitrary JavaScript to execute in the
+victim's browser session.
+
+Steps to reproduce:
+1. Navigate to: https://www.example.com/search?q=<img src=x onerror=alert(document.domain)>
+2. JavaScript executes on page load — alert displays "www.example.com".
+
+Additional PoC (no angle brackets):
+https://www.example.com/search?q=javascript:alert(1)
+
+Impact:
+An attacker can steal session cookies, perform authenticated actions on behalf of
+the victim, or redirect to a phishing page. Exploitation requires the victim to
+click a crafted link. No authentication is required on the attacker's side.
+
+Observations:
+- Content-Security-Policy header is absent on this endpoint.
+- Session cookie does not have the HttpOnly flag set, making it directly readable
+  via document.cookie.
+
+Environment: Production (confirmed)
+Browser tested: Chrome 124, Firefox 125
